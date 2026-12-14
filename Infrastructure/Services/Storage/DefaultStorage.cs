@@ -1,14 +1,14 @@
 ﻿using System.Text;
 using Application.Abstractions.Interfaces;
+using Application.Models.Abstractions.Interfaces;
+using Infrastructure.Models;
 
 namespace Infrastructure.Services.Storage;
 
-// Формат файла: первая строка - число вершин n, далее n строк по n значений
-// через пробел; "-" означает отсутствие дуги, иначе целый вес дуги.
 public class DefaultStorage : IStorage {
   private static readonly char[] _separators_load = { ' ' };
   
-  public async Task<short?[,]> LoadAsync(
+  public async Task<ILoadGraphResult> LoadAsync(
     string filename,
     ushort min_vertex_count = 2,
     ushort max_vertex_count = 20,
@@ -41,7 +41,7 @@ public class DefaultStorage : IStorage {
 
       for (var j = 0; j < count; j++) {
         if (parts[j] == "-" || i == j) {
-          continue; // нет дуги; петли не допускаются
+          continue;
         }
 
         if (!short.TryParse(parts[j], out var weight) || Math.Abs(weight) > max_abs_wight) {
@@ -52,7 +52,7 @@ public class DefaultStorage : IStorage {
       }
     }
 
-    return loaded;
+    return new DefaultLoadGraphResult(loaded, count);
   }
   
   public async Task SaveAsync(string filename, short?[,] data, CancellationToken cancellationToken = default) {
@@ -69,6 +69,7 @@ public class DefaultStorage : IStorage {
       text.AppendLine(string.Join(" ", cells));
     }
 
-    await File.WriteAllTextAsync(filename, text.ToString(), cancellationToken);
+    await File.WriteAllTextAsync($"{filename}.temp", text.ToString(), cancellationToken);
+    File.Move($"{filename}.temp", filename);
   }
 }

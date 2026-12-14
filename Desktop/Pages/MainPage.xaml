@@ -1,112 +1,288 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+<?xml version="1.0" encoding="utf-8"?>
+
+<rxui:ReactiveContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:pageModels="clr-namespace:Desktop.PageModels"             
-             xmlns:models="clr-namespace:Desktop.Models"
-             xmlns:controls="clr-namespace:Desktop.Pages.Controls"
-             xmlns:pullToRefresh="clr-namespace:Syncfusion.Maui.Toolkit.PullToRefresh;assembly=Syncfusion.Maui.Toolkit"
+             xmlns:vm="clr-namespace:Desktop.ViewModels"
+             xmlns:rxui="clr-namespace:ReactiveUI.Maui;assembly=ReactiveUI.Maui"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:controls="clr-namespace:Desktop.Controls"
              x:Class="Desktop.Pages.MainPage"
-             x:DataType="pageModels:MainPageModel"
-             x:Name="OverviewPage"
-             Title="{Binding Today}">
+             x:TypeArguments="vm:MainPageViewModel"
+             BackgroundColor="{StaticResource Background}"
+             Shell.NavBarIsVisible="False"
+             Shell.TabBarIsVisible="False">
+    <rxui:ReactiveContentPage.Resources>
 
-    <ContentPage.Behaviors>
-        <toolkit:EventToCommandBehavior
-                BindingContext="{Binding Path=BindingContext, Source={x:Reference OverviewPage}, x:DataType=ContentPage}"
-                EventName="NavigatedTo"
-                Command="{Binding NavigatedToCommand}" />
-        <toolkit:EventToCommandBehavior
-                BindingContext="{Binding Path=BindingContext, Source={x:Reference OverviewPage}, x:DataType=ContentPage}"
-                EventName="NavigatedFrom"
-                Command="{Binding NavigatedFromCommand}" />
-        <toolkit:EventToCommandBehavior
-                BindingContext="{Binding Path=BindingContext, Source={x:Reference OverviewPage}, x:DataType=ContentPage}"
-                EventName="Appearing"                
-                Command="{Binding AppearingCommand}" />
-    </ContentPage.Behaviors>
+        <!-- Buttons -->
+        <Style TargetType="Button" x:Key="Base">
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14, 6"/>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource Base}" x:Key="ButtonPrimary">
+            <Setter Property="BackgroundColor" Value="{StaticResource Primary}"/>
+            <Setter Property="TextColor" Value="{StaticResource PrimaryForeground}"/>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource Base}" x:Key="ButtonSecondary">
+            <Setter Property="BackgroundColor" Value="{StaticResource Secondary}"/>
+            <Setter Property="TextColor" Value="{StaticResource SecondaryForeground}"/>
+        </Style>
 
-    <ContentPage.Resources>
-        <ResourceDictionary>
-            <toolkit:InvertedBoolConverter x:Key="InvertedBoolConverter" />
-        </ResourceDictionary>
-    </ContentPage.Resources>
+        <!-- Cards -->
+        <Style TargetType="Border" x:Key="CardBorder">
+            <Setter Property="BackgroundColor" Value="{StaticResource Card}"/>
+            <Setter Property="Stroke" Value="{StaticResource Border}"/>
+            <Setter Property="StrokeThickness" Value="1"/>
+            <Setter Property="StrokeShape">
+                <Setter.Value>
+                    <RoundRectangle CornerRadius="12"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-    <Grid>
-        <pullToRefresh:SfPullToRefresh
-            IsRefreshing="{Binding IsRefreshing}"
-            RefreshCommand="{Binding RefreshCommand}">
-            <pullToRefresh:SfPullToRefresh.PullableContent>
-                <ScrollView>
-                    <Grid Padding="{StaticResource LayoutPadding}" RowSpacing="{StaticResource LayoutSpacing}">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
+        <!-- Поле ввода (Entry / Picker внутри) -->
+        <Style TargetType="Border" x:Key="InputBorder">
+            <Setter Property="BackgroundColor" Value="{StaticResource Background}"/>
+            <Setter Property="Stroke" Value="{StaticResource Input}"/>
+            <Setter Property="StrokeThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="HeightRequest" Value="36"/>
+            <Setter Property="VerticalOptions" Value="Center"/>
+            <Setter Property="StrokeShape">
+                <Setter.Value>
+                    <RoundRectangle CornerRadius="8"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-                        <Label Grid.Row="0" Text="Task Categories" Style="{StaticResource Title2}" SemanticProperties.HeadingLevel="Level1"/>
-                        <controls:CategoryChart Grid.Row="1" />
-                        <Label Grid.Row="2" Text="Projects" Style="{StaticResource Title2}" SemanticProperties.HeadingLevel="Level1"/>
-                        <CollectionView Grid.Row="3" ItemsSource="{Binding Projects}"
-                                        Margin="-7.5,0"
-                                        MinimumHeightRequest="250"
-                                        x:Name="ProjectsCollectionView"
-                                        SelectionMode="Single"
-                                        SelectedItem="{Binding SelectedProject}"
-                                        SelectionChangedCommand="{Binding NavigateToProjectCommand, Source={RelativeSource AncestorType={x:Type pageModels:MainPageModel}}, x:DataType=pageModels:MainPageModel}"
-                                        SelectionChangedCommandParameter="{Binding SelectedProject}">
-                            <CollectionView.ItemsLayout>
-                                <LinearItemsLayout Orientation="Horizontal" ItemSpacing="7.5"/>
-                            </CollectionView.ItemsLayout>
-                            <CollectionView.ItemTemplate>
-                                <DataTemplate x:DataType="models:Project">
-                                    <controls:ProjectCardView WidthRequest="200" />
-                                </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                        </CollectionView>
-                        <Grid Grid.Row="4" MinimumHeightRequest="44">
-                            <Label Text="Tasks" Style="{StaticResource Title2}" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1"/>
-                            <ImageButton 
-                                Source="{StaticResource IconClean}"
-                                HorizontalOptions="End"
-                                VerticalOptions="Center"
-                                Aspect="Center"
-                                HeightRequest="44"
-                                WidthRequest="44"
-                                IsVisible="{Binding HasCompletedTasks}"
-                                Command="{Binding CleanTasksCommand}"
-                                SemanticProperties.Description="Clean tasks" />
-                        </Grid>
-                        <CollectionView ItemsSource="{Binding Tasks}"
-                                        Grid.Row="5"
-                                        x:Name="TasksCollectionView"
-                                        SelectionMode="Single"
-                                        SelectedItem="{Binding SelectedTask}"
-                                        SelectionChangedCommand="{Binding NavigateToTaskCommand}"
-                                        SelectionChangedCommandParameter="{Binding SelectedTask}">
-                            <CollectionView.ItemsLayout>
-                                <LinearItemsLayout Orientation="Vertical"
-                                                   ItemSpacing="15"/>
-                            </CollectionView.ItemsLayout>
-                            <CollectionView.ItemTemplate>
-                                <DataTemplate>
-                                    <controls:TaskView TaskCompletedCommand="{Binding TaskCompletedCommand, Source={RelativeSource AncestorType={x:Type pageModels:MainPageModel}}, x:DataType=pageModels:MainPageModel}"/>
-                                </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                        </CollectionView>
+        <!-- Область графа -->
+        <Style TargetType="Border" x:Key="CanvasBorder">
+            <Setter Property="BackgroundColor" Value="{StaticResource Background}"/>
+            <Setter Property="Stroke" Value="{StaticResource Border}"/>
+            <Setter Property="StrokeThickness" Value="1"/>
+            <Setter Property="StrokeShape">
+                <Setter.Value>
+                    <RoundRectangle CornerRadius="8"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Карточка результата -->
+        <Style TargetType="Border" x:Key="ResultBorder">
+            <Setter Property="BackgroundColor" Value="{StaticResource Secondary}"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="StrokeThickness" Value="0"/>
+            <Setter Property="StrokeShape">
+                <Setter.Value>
+                    <RoundRectangle CornerRadius="8"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Текст -->
+        <Style TargetType="Label" x:Key="LabelTitle">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontAttributes" Value="Bold"/>
+            <Setter Property="TextColor" Value="{StaticResource CardForeground}"/>
+        </Style>
+        <Style TargetType="Label" x:Key="LabelMuted">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="TextColor" Value="{StaticResource MutedForeground}"/>
+        </Style>
+        <Style TargetType="Label" x:Key="LabelResult">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="TextColor" Value="{StaticResource SecondaryForeground}"/>
+        </Style>
+    </rxui:ReactiveContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto"
+          RowSpacing="16"
+          Padding="24,20">
+
+        <!-- Header -->
+        <Grid ColumnDefinitions="Auto,*,Auto"
+              ColumnSpacing="12"
+              Margin="16, 4"
+              VerticalOptions="Center"
+              HorizontalOptions="Fill">
+            <Grid.Resources>
+                <Style TargetType="Label">
+                    <Setter Property="FontSize" Value="16"/>
+                </Style>
+                <Style TargetType="Span">
+                    <Setter Property="FontSize" Value="16"/>
+                </Style>
+                <Style TargetType="Button">
+                    <Setter Property="FontSize" Value="16"/>
+                </Style>
+            </Grid.Resources>
+
+            <Border Grid.Column="0"
+                    Padding="14,6"
+                    VerticalOptions="Center"
+                    BackgroundColor="{StaticResource Secondary}">
+                <Border.Resources>
+                    <Style TargetType="Label">
+                        <Setter Property="TextColor" Value="{StaticResource SecondaryForeground}"/>
+                    </Style>
+                </Border.Resources>
+
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="8" />
+                </Border.StrokeShape>
+
+                <HorizontalStackLayout Spacing="14">
+                    <Label>
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Вершин: " />
+                                <Span x:Name="SpanVertexCount" FontAttributes="Bold" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Label>
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Дуг: " />
+                                <Span x:Name="SpanEdgeCount" FontAttributes="Bold" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                </HorizontalStackLayout>
+            </Border>
+
+            <HorizontalStackLayout
+                Grid.Column="2"
+                Spacing="12"
+                VerticalOptions="Center"
+                HorizontalOptions="Fill">
+                <Button x:Name="BtnLoad"
+                        Text="Открыть"
+                        Style="{StaticResource ButtonSecondary}"/>
+                <Button x:Name="BtnSave"
+                        Text="Сохранить"
+                        Style="{StaticResource ButtonSecondary}"/>
+                <Button x:Name="BtnGenerateRandomGraph"
+                        Text="Случайный граф"
+                        Style="{StaticResource ButtonPrimary}"/>
+            </HorizontalStackLayout>
+        </Grid>
+
+        <!-- Body -->
+        <Grid Grid.Row="1"
+              ColumnDefinitions="*,*"
+              ColumnSpacing="16">
+
+            <!-- Matrix -->
+            <Border Grid.Column="0" Style="{StaticResource CardBorder}">
+                <Grid Padding="20" RowDefinitions="Auto,*" RowSpacing="16">
+
+                    <!-- Bar -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                            <Label Text="Матрица смежности"
+                                   Style="{StaticResource LabelTitle}" />
+                            <Label Text="Пустая ячейка — нет дуги · Enter — применить, стереть значение — удалить дугу"
+                                   Style="{StaticResource LabelMuted}" />
+                        </VerticalStackLayout>
+
+                        <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
+                            <Label Text="Вершин:"
+                                   Style="{StaticResource LabelMuted}"
+                                   VerticalOptions="Center" />
+                            <Border Style="{StaticResource InputBorder}" WidthRequest="64">
+                                <Entry x:Name="EntryVertexCount"
+                                       Keyboard="Numeric"
+                                       FontSize="14"
+                                       HorizontalTextAlignment="Center"
+                                       VerticalOptions="Center"
+                                       TextColor="{StaticResource Foreground}"
+                                       BackgroundColor="Transparent">
+                                </Entry>
+                            </Border>
+                        </HorizontalStackLayout>
                     </Grid>
-                </ScrollView>
-            </pullToRefresh:SfPullToRefresh.PullableContent>
-        </pullToRefresh:SfPullToRefresh>
 
-        <controls:AddButton 
-            IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBoolConverter}}"
-            Command="{Binding AddTaskCommand}"
-            ToolTipProperties.Text="Add task"
-            SemanticProperties.Description="Add task" />
+                    <controls:AdjacencyMatrixView x:Name="MatrixView" Grid.Row="1" />
+                </Grid>
+            </Border>
+
+            <!-- Graph -->
+            <Border Grid.Column="1" Style="{StaticResource CardBorder}">
+                <Grid Padding="20" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="16">
+
+                    <!-- Bar -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                            <Label Text="Просмотр графа"
+                                   Style="{StaticResource LabelTitle}" />
+                            <Label Text="Перетаскивайте вершины, масштабируйте поле жестом"
+                                   Style="{StaticResource LabelMuted}" />
+                        </VerticalStackLayout>
+                        
+                        <Button x:Name="BtnFitGraph"
+                                Grid.Column="1"
+                                Text="⤢  Вписать"
+                                VerticalOptions="Center"
+                                Style="{StaticResource ButtonSecondary}" />
+                    </Grid>
+
+                    <Grid Grid.Row="1" ColumnDefinitions="2*,*,Auto,*,Auto" ColumnSpacing="8">
+                        <Border Grid.Column="0" Style="{StaticResource InputBorder}">
+                            <Picker x:Name="PickerAlgorithm"
+                                    Title="Алгоритм"
+                                    FontSize="14"
+                                    VerticalOptions="Center"
+                                    TextColor="{StaticResource Foreground}"
+                                    TitleColor="{StaticResource MutedForeground}"
+                                    BackgroundColor="Transparent" />
+                        </Border>
+
+                        <Border Grid.Column="1" Style="{StaticResource InputBorder}">
+                            <Picker x:Name="PickerFrom"
+                                    Title="От"
+                                    FontSize="14"
+                                    VerticalOptions="Center"
+                                    TextColor="{StaticResource Foreground}"
+                                    TitleColor="{StaticResource MutedForeground}"
+                                    BackgroundColor="Transparent" />
+                        </Border>
+
+                        <Button x:Name="BtnSwap"
+                                Grid.Column="2"
+                                Text="⇄"
+                                VerticalOptions="Center"
+                                Style="{StaticResource ButtonSecondary}"
+                                SemanticProperties.Description="Поменять вершины местами" />
+
+                        <Border Grid.Column="3" Style="{StaticResource InputBorder}">
+                            <Picker x:Name="PickerTo"
+                                    Title="К"
+                                    FontSize="14"
+                                    VerticalOptions="Center"
+                                    TextColor="{StaticResource Foreground}"
+                                    TitleColor="{StaticResource MutedForeground}"
+                                    BackgroundColor="Transparent" />
+                        </Border>
+
+                        <Button x:Name="BtnFindPath"
+                                Grid.Column="4"
+                                Text="Найти путь"
+                                VerticalOptions="Center"
+                                Style="{StaticResource ButtonPrimary}" />
+                    </Grid>
+
+                    <!-- Graph -->
+                    <Border Grid.Row="2" Style="{StaticResource CanvasBorder}">
+                        <controls:GraphCanvasView x:Name="GraphView"
+                                                  SemanticProperties.Description="Интерактивный ориентированный граф"
+                                                  SemanticProperties.Hint="Перетаскивайте вершины, масштабируйте и перемещайте область просмотра" />
+                    </Border>
+
+                    <Border Grid.Row="3" Style="{StaticResource ResultBorder}">
+                        <Label x:Name="LabelResult" Style="{StaticResource LabelResult}" />
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
-</ContentPage>
+</rxui:ReactiveContentPage>

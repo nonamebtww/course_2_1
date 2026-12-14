@@ -1,7 +1,9 @@
-﻿namespace Application.Abstractions.Interfaces;
+﻿using Application.Models.Abstractions.Interfaces;
+
+namespace Application.Abstractions.Interfaces;
 
 public interface IStorage {
-  public Task<short?[,]> LoadAsync(
+  public Task<ILoadGraphResult> LoadAsync(
     string filename,
     ushort min_vertex_count = 2,
     ushort max_vertex_count = 20,
