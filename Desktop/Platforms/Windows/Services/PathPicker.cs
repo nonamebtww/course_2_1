@@ -17,7 +17,7 @@ public class PathPicker : IPathPicker {
       picker,
       WindowNative
         .GetWindowHandle(
-          Application
+          Microsoft.Maui.Controls.Application
             .Current!
             .Windows[0]
             .Handler!
