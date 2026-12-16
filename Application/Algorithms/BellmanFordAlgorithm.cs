@@ -4,11 +4,6 @@ using Domain.Models;
 
 namespace Application.Algorithms;
 
-/// <summary>
-/// Путь минимального веса во взвешенном орграфе (алгоритм Беллмана-Форда).
-/// matrix[i, j] == null - дуги i + 1 -> j + 1 нет, иначе это её вес (может быть отрицательным).
-/// Вершины нумеруются с 1.
-/// </summary>
 public class BellmanFordAlgorithm : IShortestPathFinder<PathResult> {
   public PathResult FindShortestPath(short?[,] matrix, ushort from, ushort target) {
     var n = matrix.GetLength(0);

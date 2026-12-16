@@ -4,6 +4,7 @@ using CommunityToolkit.Maui;
 using Desktop.Extensions;
 using Desktop.Pages;
 using Desktop.Services;
+using Desktop.Services.Abstractions.Interfaces;
 using Desktop.ViewModels;
 using Domain.Models;
 using Infrastructure.Services.Algorithms;
@@ -50,6 +51,12 @@ public static class MauiProgram {
     );
 
     services.AddSingleton<IGraphManager<PathResult>, GraphManager>();
+
+    #if WINDOWS
+    services.AddTransient<IPathPicker, Desktop.Windows.Services.PathPicker>();
+    #elif MACCATALYST
+    services.AddTransient<IPathPicker, Desktop.Mac.Services.PathPicker>();
+    #endif
   }
 
   private static void RegisterViewModels(this IServiceCollection services) {

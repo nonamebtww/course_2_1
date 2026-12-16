@@ -4,11 +4,6 @@ using Domain.Models;
 
 namespace Application.Algorithms;
 
-/// <summary>
-/// Путь минимального веса во взвешенном орграфе (алгоритм SPFA, Беллман-Форд с очередью).
-/// matrix[i, j] == null - дуги i + 1 -> j + 1 нет, иначе это её вес (может быть отрицательным).
-/// Вершины нумеруются с 1.
-/// </summary>
 public class SpfaAlgorithm : IShortestPathFinder<PathResult> {
   public PathResult FindShortestPath(short?[,] matrix, ushort from, ushort target) {
     var n = matrix.GetLength(0);
@@ -62,7 +57,6 @@ public class SpfaAlgorithm : IShortestPathFinder<PathResult> {
         edgesCount[v] = edgesCount[u] + 1;
 
         if (edgesCount[v] >= n) {
-          // Кратчайший путь не может содержать n дуг и более: вершина v достижима через отрицательный цикл.
           if (CanReach(matrix, v, finish)) {
             return new PathResult(PathStatus.NegativeCycle, 0, Array.Empty<int>());
           }

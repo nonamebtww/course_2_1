@@ -56,9 +56,14 @@ public class DefaultStorage : IStorage {
   }
   
   public async Task SaveAsync(string filename, short?[,] data, CancellationToken cancellationToken = default) {
+    var temp_path = Path.GetTempFileName();
     var vertex_count = data.GetLength(0);
-    var text = new StringBuilder(vertex_count.ToString());
+    
+    // Build content
+    var text = new StringBuilder();
 
+    text.AppendLine(vertex_count.ToString());
+    
     for (var i = 0; i < vertex_count; i++) {
       var cells = new string[vertex_count];
 
@@ -68,8 +73,21 @@ public class DefaultStorage : IStorage {
 
       text.AppendLine(string.Join(" ", cells));
     }
+    
+    // Save
+    try {
+      await File.WriteAllTextAsync(
+        temp_path,
+        text.ToString(),
+        cancellationToken
+      );
 
-    await File.WriteAllTextAsync($"{filename}.temp", text.ToString(), cancellationToken);
-    File.Move($"{filename}.temp", filename);
+      File.Move(temp_path, filename, true);
+    }
+    finally {
+      if (File.Exists(temp_path)) {
+        File.Delete(temp_path);
+      }
+    }
   }
 }

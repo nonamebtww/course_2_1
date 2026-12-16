@@ -42,6 +42,18 @@ public partial class MainPage : ReactiveContentPage<MainPageViewModel> {
         v => v.SpanEdgeCount.Text,
         i => i.ToString()
       ).DisposeWith(dispose);
+      
+      this.BindCommand(
+        ViewModel,
+        vm => vm.GenerateRandomGraphCommand,
+        v => v.BtnGenerateRandomGraph
+      ).DisposeWith(dispose);
+      
+      this.BindCommand(
+        ViewModel,
+        vm => vm.ClearCommand,
+        v => v.BtnClear
+      ).DisposeWith(dispose);
 
       this.BindCommand(
         ViewModel,
@@ -53,12 +65,6 @@ public partial class MainPage : ReactiveContentPage<MainPageViewModel> {
         ViewModel,
         vm => vm.SaveCommand,
         v => v.BtnSave
-      ).DisposeWith(dispose);
-
-      this.BindCommand(
-        ViewModel,
-        vm => vm.GenerateRandomGraphCommand,
-        v => v.BtnGenerateRandomGraph
       ).DisposeWith(dispose);
 
       // Body: matrix bar

@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
 using Application.Abstractions.Interfaces;
-using CommunityToolkit.Maui.Storage;
 using Desktop.Extensions;
 using Desktop.Models;
 using Desktop.Services;
+using Desktop.Services.Abstractions.Interfaces;
 using Desktop.ViewModels.Abstractions;
 using Domain.Enums;
 using Domain.Models;
@@ -30,6 +30,7 @@ public sealed partial class MainPageViewModel : BasePageViewModel {
   private readonly IShortestPathFinderFactory<PathResult, int> _factory_alg;
   private readonly IGraphManager<PathResult> _graph;
   private readonly GraphLayoutService _service_layout;
+  private readonly IPathPicker _picker_path;
 
   #endregion
 
@@ -50,7 +51,6 @@ public sealed partial class MainPageViewModel : BasePageViewModel {
   [Reactive] public partial ushort ToVertex { get; set; } = 2;
   [Reactive] public partial bool IsBusy { get; private set; }
 
-  // TODO
   [Reactive] public partial AlgorithmChoice SelectedAlgorithm { get; set; }
   [Reactive] public partial GraphCanvasState? GraphCanvasState { get; private set; }
   [Reactive] public partial PathResult? PathResult { get; private set; }
@@ -69,12 +69,14 @@ public sealed partial class MainPageViewModel : BasePageViewModel {
   public MainPageViewModel(
     IGraphManager<PathResult> graph,
     IShortestPathFinderFactory<PathResult, int> factory_alg,
-    GraphLayoutService service_layout
+    GraphLayoutService service_layout,
+    IPathPicker picker_path
   ) {
     // Services
     _graph = graph;
     _factory_alg = factory_alg;
     _service_layout = service_layout;
+    _picker_path = picker_path;
 
     // Properties
     SelectedAlgorithm = Algorithms[0];
@@ -146,6 +148,7 @@ public sealed partial class MainPageViewModel : BasePageViewModel {
   public Task OnUpdateMatrixRows(IReadOnlyCollection<MatrixRowViewModel> cells) {
     PathResult = null;
     ResultText = "Матрица изменена. Запустите поиск снова.";
+    GraphCanvasState = WithHighlightedPath([]);
     
     return RefreshGraphAsync();
   }
@@ -155,31 +158,53 @@ public sealed partial class MainPageViewModel : BasePageViewModel {
   #region Matrix
 
   [ReactiveCommand(CanExecute = nameof(CanExecute))]
-  public async Task CommitCell(MatrixCellViewModel cell) {
+  public Task CommitCell(MatrixCellViewModel cell) {
     if (cell.IsDiagonal) {
-      return;
+      return Task.CompletedTask;
     }
 
-    if (string.IsNullOrWhiteSpace(cell.Text)) {
-      await RemoveArcAsync(cell);
-      return;
+    if (string.IsNullOrEmpty(cell.Text)) {
+      try {
+        _graph.RemoveArc((ushort)cell.From, (ushort)cell.To);
+      }
+      catch (Exception ex) {
+        return $"Не удалось удалить дугу.\n\n{ex.Message}".ShowError();
+      }
+      
+      cell.Text = string.Empty;
+      RebuildMatrixRows();
+      
+      return Task.CompletedTask;
     }
 
     if (!short.TryParse(cell.Text, out var weight)) {
-      await "Вес дуги должен быть целым числом от −32768 до 32767.".ShowError();
-      return;
+      return "Вес дуги должен быть целым числом от −32768 до 32767.".ShowError();
     }
 
+    _graph.SetArc((ushort)cell.From, (ushort)cell.To, weight);
+    cell.Text = weight.ToString();
+    
+    return RefreshGraphAsync();
+  }
+  
+  [ReactiveCommand(CanExecute = nameof(CanExecute))]
+  private Task GenerateRandomGraph() {
     try {
-      _graph.SetArc((ushort)cell.From, (ushort)cell.To, weight);
-      cell.Text = weight.ToString();
+      _graph.GenerateRandomGraph();
     }
     catch {
-      await "Не удалось обновить дугу.".ShowError();
-      return;
+      return "Не удалось создать граф.".ShowError();
     }
     
-    await RefreshGraphAsync();
+    RebuildMatrixRows();
+    
+    return Task.CompletedTask;
+  }
+
+  [ReactiveCommand(CanExecute = nameof(CanExecute))]
+  private void Clear() {
+    _graph.Clear();
+    RebuildMatrixRows();
   }
 
   #endregion
@@ -187,53 +212,31 @@ public sealed partial class MainPageViewModel : BasePageViewModel {
   #region Graph
 
   [ReactiveCommand(CanExecute = nameof(CanExecute))]
-  private Task GenerateRandomGraph() {
-    try {
-      _graph.GenerateRandomGraph();
-      RebuildMatrixRows();
-    }
-    catch {
-      return "Не удалось создать граф.".ShowError();
-    }
-    
-    return Task.CompletedTask;
+  private Task FindPath() {
+    PathResult = _factory_alg
+                 .Create(SelectedAlgorithm.Value)
+                 .FindShortestPath(
+                   _graph.Matrix,
+                   FromVertex,
+                   ToVertex
+                 );
+      
+    ResultText = PathResult.Status switch {
+      PathStatus.Found => $"{string.Join(" → ", PathResult.Path)}   ·   вес {PathResult.Length}",
+      PathStatus.NoPath => "Между выбранными вершинами нет пути.",
+      PathStatus.NegativeCycle => "На пути обнаружен отрицательный цикл.",
+      _ => "Не удалось найти путь."
+    };
+      
+    GraphCanvasState = WithHighlightedPath(PathResult.Path);
+      
+    return PathResult.Status == PathStatus.Found
+      ? $"Кратчайший путь ({SelectedAlgorithm.Name}) подсвечен на графе.".ShowInfo()
+      : "Поиск завершён.".ShowInfo();
   }
-
+  
   [ReactiveCommand(CanExecute = nameof(CanExecute))]
   private void SwapVertices() => (FromVertex, ToVertex) = (ToVertex, FromVertex);
-
-  [ReactiveCommand(CanExecute = nameof(CanExecute))]
-  private Task FindPath() {
-    try {
-      var finder = _factory_alg.Create(SelectedAlgorithm.Value);
-      var result = finder.FindShortestPath(_graph.Matrix, FromVertex, ToVertex);
-      PathResult = result;
-      ResultText = result.Status switch {
-        PathStatus.Found => $"{string.Join(" → ", result.Path)}   ·   вес {result.Length}",
-        PathStatus.NoPath => "Между выбранными вершинами нет пути.",
-        PathStatus.NegativeCycle => "На пути обнаружен отрицательный цикл.",
-        _ => "Не удалось найти путь."
-      };
-      
-      return result.Status == PathStatus.Found
-        ? $"Кратчайший путь ({SelectedAlgorithm.Name}) подсвечен на графе.".ShowInfo()
-        : "Поиск завершён.".ShowInfo();
-      
-      GraphCanvasState = WithHighlightedPath(result.Path);
-    }
-    catch (ArgumentException) {
-      PathResult = null;
-      ResultText = "Алгоритм не может обработать текущие параметры графа.";
-      GraphCanvasState = WithHighlightedPath([]);
-    }
-    catch (Exception exception) {
-      PathResult = null;
-      
-      return $"Ошибка поиска пути: {exception.Message}".ShowError();
-    }
-    
-    return Task.CompletedTask;
-  }
 
   #endregion
 
@@ -241,9 +244,15 @@ public sealed partial class MainPageViewModel : BasePageViewModel {
 
   [ReactiveCommand(CanExecute = nameof(CanExecute))]
   private async Task LoadAsync() {
+    // Pick file
     var file = await MainThread.InvokeOnMainThreadAsync(() =>
       FilePicker.Default.PickAsync(new PickOptions {
-        PickerTitle = "Открыть граф"
+        PickerTitle = "Открыть граф",
+        FileTypes = new(new Dictionary<DevicePlatform, IEnumerable<string>> {
+          { DevicePlatform.MacCatalyst, [".txt"] },
+          { DevicePlatform.macOS, [".txt"] },
+          { DevicePlatform.WinUI, [".txt"] }
+        })
       })
     );
       
@@ -253,15 +262,9 @@ public sealed partial class MainPageViewModel : BasePageViewModel {
     
     IsBusy = true;
     
+    // Load
     try {
       await _graph.LoadAsync(file.FullPath);
-      VertexCount = _graph.VertexCount;
-      FromVertex = 1;
-      ToVertex = ushort.Min(2, VertexCount);
-      PathResult = null;
-      RebuildMatrixRows();
-      ResultText = "Граф загружен. Выберите вершины для поиска.";
-      await RefreshGraphAsync();
     }
     catch (Exception) {
       await "Не удалось загрузить граф.".ShowError();
@@ -271,37 +274,48 @@ public sealed partial class MainPageViewModel : BasePageViewModel {
       IsBusy = false;
     }
     
+    VertexCount = _graph.VertexCount;
+      
+    FromVertex = 1;
+    ToVertex = ushort.Min(2, VertexCount);
+      
+    RebuildMatrixRows();
+    
     await $"Открыт файл {Path.GetFileName(file.FileName)}.".ShowInfo();
   }
 
   [ReactiveCommand(CanExecute = nameof(CanExecute))]
-  private async Task SaveAsync() {
-    string? temp = null;
-
-    FileSaverResult result;
+  private async Task SaveAsync(CancellationToken cancellationToken) {
+    // Pick file
+    var temp_path = Path.Combine(
+      FileSystem.AppDataDirectory,
+      "graph.txt"
+    );
     
-    try {
-      IsBusy = true;
-      temp = Path.Combine(FileSystem.CacheDirectory, "graph.txt");
-      await _graph.SaveAsync(temp);
-      await using var stream = File.OpenRead(temp);
-      result = await FileSaver.Default.SaveAsync("graph.txt", stream, CancellationToken.None);
+    await File.CreateText(temp_path)
+              .DisposeAsync();
+    
+    if (await _picker_path.PickTextFileAsync(temp_path) is not { } path) {
+      File.Delete(temp_path);
+      return;
     }
-    catch (Exception exception) {
-      await $"Не удалось сохранить граф: {exception.Message}".ShowError();
+    
+    File.Delete(temp_path);
+    IsBusy = true;
+    
+    // Save
+    try {
+      await _graph.SaveAsync(path, cancellationToken);
+    }
+    catch (Exception) {
+      await "Не удалось сохранить граф.".ShowError();
       return;
     }
     finally {
       IsBusy = false;
-      
-      if (temp is not null && File.Exists(temp)) {
-        File.Delete(temp);
-      }
     }
 
-    if (result.IsSuccessful) {
-      await $"Граф сохранён: {result.FilePath}".ShowInfo();
-    }
+    await "Граф сохранён.".ShowInfo();
   }
 
   #endregion
@@ -330,55 +344,27 @@ public sealed partial class MainPageViewModel : BasePageViewModel {
   private async Task RefreshGraphAsync() {
     var matrix = _graph.Matrix;
 
-    EdgeCount = (ushort)CountEdges(matrix);
+    EdgeCount = (ushort)matrix.OfType<short?>().Count();
 
     try {
-      var positions = await _service_layout.CalculateAsync(matrix);
-
-      GraphCanvasState = MakeCanvasState(matrix, PathResult?.Path ?? [], positions);
+      GraphCanvasState = MakeCanvasState(
+        matrix,
+        PathResult?.Path ?? [],
+        await _service_layout.CalculateAsync(matrix)
+      );
     }
     catch {
-      await "Не удалось построить граф.".ShowError();
       GraphCanvasState = MakeCanvasState(matrix, []);
+      await "Не удалось построить граф.".ShowError();
     }
-  }
-
-  private Task RemoveArcAsync(MatrixCellViewModel cell) {
-    if (cell.IsDiagonal) {
-      return Task.CompletedTask;
-    }
-
-    try {
-      _graph.RemoveArc((ushort)cell.From, (ushort)cell.To);
-      cell.Text = string.Empty;
-    }
-    catch {
-      return "Не удалось удалить дугу.".ShowError();
-    }
-    
-    return Task.CompletedTask;
-  }
-
-  private void ResetResult(string message) {
-    PathResult = null;
-    ResultText = message;
-    GraphCanvasState = WithHighlightedPath([]);
   }
 
   private GraphCanvasState WithHighlightedPath(IReadOnlyList<int> path) {
     var current = GraphCanvasState ?? MakeCanvasState(_graph.Matrix, []);
-    return new GraphCanvasState(current.Nodes, current.Edges, path);
-  }
-
-  private static int CountEdges(short?[,] matrix) {
-    var count = 0;
-    foreach (var cell in matrix) {
-      if (cell is not null) {
-        count++;
-      }
-    }
-
-    return count;
+    
+    return current with {
+      HighlightedPath = path
+    };
   }
 
   private static GraphCanvasState MakeCanvasState(
@@ -386,14 +372,16 @@ public sealed partial class MainPageViewModel : BasePageViewModel {
     IReadOnlyList<int> path,
     IReadOnlyDictionary<int, PointF>? positions = null
   ) {
-    var nodes = Enumerable.Range(1, matrix.GetLength(0)).Select(vertex => new GraphCanvasNode(
-      vertex,
-      positions is not null && positions.TryGetValue(vertex, out var point)
-        ? point
-        : new PointF(400, 300)
-    )).ToArray();
+    var nodes = Enumerable.Range(1, matrix.GetLength(0))
+                          .Select(vertex => new GraphCanvasNode(
+                            vertex,
+                            positions is not null && positions.TryGetValue(vertex, out var point)
+                              ? point : new PointF(400, 300)
+                          ))
+                          .ToArray();
 
     var edges = new List<GraphCanvasEdge>();
+    
     for (var from = 0; from < matrix.GetLength(0); from++) {
       for (var to = 0; to < matrix.GetLength(1); to++) {
         if (matrix[from, to] is { } weight) {

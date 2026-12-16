@@ -86,4 +86,8 @@
         <ProjectReference Include="..\Infrastructure\Infrastructure.csproj"/>
     </ItemGroup>
 
+    <ItemGroup>
+      <None Include="Platforms\Windows\Services\PathPicker.cs" />
+    </ItemGroup>
+
 </Project>

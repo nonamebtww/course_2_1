@@ -4,95 +4,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Desktop.ViewModels"
              xmlns:rxui="clr-namespace:ReactiveUI.Maui;assembly=ReactiveUI.Maui"
-             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              xmlns:controls="clr-namespace:Desktop.Controls"
              x:Class="Desktop.Pages.MainPage"
              x:TypeArguments="vm:MainPageViewModel"
              BackgroundColor="{StaticResource Background}"
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False">
-    <rxui:ReactiveContentPage.Resources>
-
-        <!-- Buttons -->
-        <Style TargetType="Button" x:Key="Base">
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="14, 6"/>
-        </Style>
-        <Style TargetType="Button" BasedOn="{StaticResource Base}" x:Key="ButtonPrimary">
-            <Setter Property="BackgroundColor" Value="{StaticResource Primary}"/>
-            <Setter Property="TextColor" Value="{StaticResource PrimaryForeground}"/>
-        </Style>
-        <Style TargetType="Button" BasedOn="{StaticResource Base}" x:Key="ButtonSecondary">
-            <Setter Property="BackgroundColor" Value="{StaticResource Secondary}"/>
-            <Setter Property="TextColor" Value="{StaticResource SecondaryForeground}"/>
-        </Style>
-
-        <!-- Cards -->
-        <Style TargetType="Border" x:Key="CardBorder">
-            <Setter Property="BackgroundColor" Value="{StaticResource Card}"/>
-            <Setter Property="Stroke" Value="{StaticResource Border}"/>
-            <Setter Property="StrokeThickness" Value="1"/>
-            <Setter Property="StrokeShape">
-                <Setter.Value>
-                    <RoundRectangle CornerRadius="12"/>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- Поле ввода (Entry / Picker внутри) -->
-        <Style TargetType="Border" x:Key="InputBorder">
-            <Setter Property="BackgroundColor" Value="{StaticResource Background}"/>
-            <Setter Property="Stroke" Value="{StaticResource Input}"/>
-            <Setter Property="StrokeThickness" Value="1"/>
-            <Setter Property="Padding" Value="10,0"/>
-            <Setter Property="HeightRequest" Value="36"/>
-            <Setter Property="VerticalOptions" Value="Center"/>
-            <Setter Property="StrokeShape">
-                <Setter.Value>
-                    <RoundRectangle CornerRadius="8"/>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- Область графа -->
-        <Style TargetType="Border" x:Key="CanvasBorder">
-            <Setter Property="BackgroundColor" Value="{StaticResource Background}"/>
-            <Setter Property="Stroke" Value="{StaticResource Border}"/>
-            <Setter Property="StrokeThickness" Value="1"/>
-            <Setter Property="StrokeShape">
-                <Setter.Value>
-                    <RoundRectangle CornerRadius="8"/>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- Карточка результата -->
-        <Style TargetType="Border" x:Key="ResultBorder">
-            <Setter Property="BackgroundColor" Value="{StaticResource Secondary}"/>
-            <Setter Property="Padding" Value="14,10"/>
-            <Setter Property="StrokeThickness" Value="0"/>
-            <Setter Property="StrokeShape">
-                <Setter.Value>
-                    <RoundRectangle CornerRadius="8"/>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- Текст -->
-        <Style TargetType="Label" x:Key="LabelTitle">
-            <Setter Property="FontSize" Value="16"/>
-            <Setter Property="FontAttributes" Value="Bold"/>
-            <Setter Property="TextColor" Value="{StaticResource CardForeground}"/>
-        </Style>
-        <Style TargetType="Label" x:Key="LabelMuted">
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="TextColor" Value="{StaticResource MutedForeground}"/>
-        </Style>
-        <Style TargetType="Label" x:Key="LabelResult">
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="TextColor" Value="{StaticResource SecondaryForeground}"/>
-        </Style>
-    </rxui:ReactiveContentPage.Resources>
 
     <Grid RowDefinitions="Auto,*,Auto"
           RowSpacing="16"
@@ -116,39 +33,48 @@
                 </Style>
             </Grid.Resources>
 
-            <Border Grid.Column="0"
-                    Padding="14,6"
-                    VerticalOptions="Center"
-                    BackgroundColor="{StaticResource Secondary}">
-                <Border.Resources>
-                    <Style TargetType="Label">
-                        <Setter Property="TextColor" Value="{StaticResource SecondaryForeground}"/>
-                    </Style>
-                </Border.Resources>
+            <HorizontalStackLayout Spacing="14">
+                <Border Grid.Column="0"
+                        Padding="14,6"
+                        VerticalOptions="Center"
+                        BackgroundColor="{StaticResource Secondary}">
+                    <Border.Resources>
+                        <Style TargetType="Label">
+                            <Setter Property="TextColor" Value="{StaticResource SecondaryForeground}" />
+                        </Style>
+                    </Border.Resources>
 
-                <Border.StrokeShape>
-                    <RoundRectangle CornerRadius="8" />
-                </Border.StrokeShape>
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="8" />
+                    </Border.StrokeShape>
 
-                <HorizontalStackLayout Spacing="14">
-                    <Label>
-                        <Label.FormattedText>
-                            <FormattedString>
-                                <Span Text="Вершин: " />
-                                <Span x:Name="SpanVertexCount" FontAttributes="Bold" />
-                            </FormattedString>
-                        </Label.FormattedText>
-                    </Label>
-                    <Label>
-                        <Label.FormattedText>
-                            <FormattedString>
-                                <Span Text="Дуг: " />
-                                <Span x:Name="SpanEdgeCount" FontAttributes="Bold" />
-                            </FormattedString>
-                        </Label.FormattedText>
-                    </Label>
-                </HorizontalStackLayout>
-            </Border>
+                    <HorizontalStackLayout Spacing="14">
+                        <Label>
+                            <Label.FormattedText>
+                                <FormattedString>
+                                    <Span Text="Вершин: " />
+                                    <Span x:Name="SpanVertexCount" FontAttributes="Bold" />
+                                </FormattedString>
+                            </Label.FormattedText>
+                        </Label>
+                        <Label>
+                            <Label.FormattedText>
+                                <FormattedString>
+                                    <Span Text="Дуг: " />
+                                    <Span x:Name="SpanEdgeCount" FontAttributes="Bold" />
+                                </FormattedString>
+                            </Label.FormattedText>
+                        </Label>
+                    </HorizontalStackLayout>
+                </Border>
+                
+                <Button x:Name="BtnGenerateRandomGraph"
+                        Text="Случайный граф"
+                        Style="{StaticResource ButtonPrimary}" />
+                <Button x:Name="BtnClear"
+                        Text="Очистить"
+                        Style="{StaticResource ButtonSecondary}" />
+            </HorizontalStackLayout>
 
             <HorizontalStackLayout
                 Grid.Column="2"
@@ -161,9 +87,6 @@
                 <Button x:Name="BtnSave"
                         Text="Сохранить"
                         Style="{StaticResource ButtonSecondary}"/>
-                <Button x:Name="BtnGenerateRandomGraph"
-                        Text="Случайный граф"
-                        Style="{StaticResource ButtonPrimary}"/>
             </HorizontalStackLayout>
         </Grid>
 

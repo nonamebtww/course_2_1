@@ -1,0 +1,82 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    <!-- Buttons -->
+        <Style TargetType="Button" x:Key="Base">
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14, 6"/>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource Base}" x:Key="ButtonPrimary">
+            <Setter Property="BackgroundColor" Value="{StaticResource Primary}"/>
+            <Setter Property="TextColor" Value="{StaticResource PrimaryForeground}"/>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource Base}" x:Key="ButtonSecondary">
+            <Setter Property="BackgroundColor" Value="{StaticResource Secondary}"/>
+            <Setter Property="TextColor" Value="{StaticResource SecondaryForeground}"/>
+        </Style>
+
+        <!-- Cards -->
+        <Style TargetType="Border" x:Key="CardBorder">
+            <Setter Property="BackgroundColor" Value="{StaticResource Card}"/>
+            <Setter Property="Stroke" Value="{StaticResource Border}"/>
+            <Setter Property="StrokeThickness" Value="1"/>
+            <Setter Property="StrokeShape">
+                <Setter.Value>
+                    <RoundRectangle CornerRadius="12"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Entry / Picker -->
+        <Style TargetType="Border" x:Key="InputBorder">
+            <Setter Property="BackgroundColor" Value="{StaticResource Background}"/>
+            <Setter Property="Stroke" Value="{StaticResource Input}"/>
+            <Setter Property="StrokeThickness" Value="1"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="MinimumHeightRequest" Value="36"/>
+            <Setter Property="VerticalOptions" Value="Center"/>
+            <Setter Property="StrokeShape">
+                <Setter.Value>
+                    <RoundRectangle CornerRadius="8"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Область графа -->
+        <Style TargetType="Border" x:Key="CanvasBorder">
+            <Setter Property="BackgroundColor" Value="{StaticResource Background}"/>
+            <Setter Property="Stroke" Value="{StaticResource Border}"/>
+            <Setter Property="StrokeThickness" Value="1"/>
+            <Setter Property="StrokeShape">
+                <Setter.Value>
+                    <RoundRectangle CornerRadius="8"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Карточка результата -->
+        <Style TargetType="Border" x:Key="ResultBorder">
+            <Setter Property="BackgroundColor" Value="{StaticResource Secondary}"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="StrokeThickness" Value="0"/>
+            <Setter Property="StrokeShape">
+                <Setter.Value>
+                    <RoundRectangle CornerRadius="8"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Текст -->
+        <Style TargetType="Label" x:Key="LabelTitle">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontAttributes" Value="Bold"/>
+            <Setter Property="TextColor" Value="{StaticResource CardForeground}"/>
+        </Style>
+        <Style TargetType="Label" x:Key="LabelMuted">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="TextColor" Value="{StaticResource MutedForeground}"/>
+        </Style>
+        <Style TargetType="Label" x:Key="LabelResult">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="TextColor" Value="{StaticResource SecondaryForeground}"/>
+        </Style>
+</ResourceDictionary>

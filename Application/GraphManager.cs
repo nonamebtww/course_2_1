@@ -128,31 +128,39 @@ public class GraphManager(
     _matrix[target - 1, from - 1] = null;
   }
 
+  public void Clear() {
+    for (var i = 0; i < VertexCount; i++) {
+      for (var j = 0; j < VertexCount; j++) {
+        _matrix[i, j] = null;
+      }
+    }
+  }
+
   public void GenerateRandomGraph(
-    double arcProbability = 0.3,
-    short minWeight = 1,
-    short maxWeight = 100,
+    double arc_probability = 0.3,
+    short weight_min = 1,
+    short weight_max = 100,
     int? seed = null
   ) {
-    if (double.IsNaN(arcProbability) || arcProbability < 0 || arcProbability > 1) {
-      throw new ArgumentOutOfRangeException(nameof(arcProbability), "Вероятность дуги должна быть от 0 до 1.");
+    if (double.IsNaN(arc_probability) || arc_probability < 0 || arc_probability > 1) {
+      throw new ArgumentOutOfRangeException(nameof(arc_probability), "Вероятность дуги должна быть от 0 до 1.");
     }
 
-    if (minWeight > maxWeight) {
-      throw new ArgumentException("Минимальный вес не может превышать максимальный.", nameof(minWeight));
+    if (weight_min > weight_max) {
+      throw new ArgumentException("Минимальный вес не может превышать максимальный.", nameof(weight_min));
     }
 
-    var random = seed is int value ? new Random(value) : Random.Shared;
-    var matrix = new short?[VertexCount, VertexCount];
-    for (var from = 0; from < VertexCount; from++) {
-      for (var target = 0; target < VertexCount; target++) {
-        if (from != target && random.NextDouble() < arcProbability) {
-          matrix[from, target] = (short)random.Next(minWeight, maxWeight + 1);
+    var random = seed is { } value ? new Random(value) : Random.Shared;
+    
+    for (var i = 0; i < VertexCount; i++) {
+      for (var j = 0; j < VertexCount; j++) {
+        _matrix[i, j] = null;
+        
+        if (i != j && random.NextDouble() < arc_probability) {
+          _matrix[i, j] = (short)random.Next(weight_min, weight_max + 1);
         }
       }
     }
-
-    Matrix = matrix;
   }
 
   public PathResult FindPath(ushort from, ushort target) {
