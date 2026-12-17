@@ -3,6 +3,8 @@
 <rxui:ReactiveContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Desktop.ViewModels"
+             xmlns:vmc="clr-namespace:Desktop.ViewModels.Controls"
+             xmlns:models="clr-namespace:Desktop.Models"
              xmlns:rxui="clr-namespace:ReactiveUI.Maui;assembly=ReactiveUI.Maui"
              xmlns:controls="clr-namespace:Desktop.Controls"
              x:Class="Desktop.Pages.MainPage"
@@ -125,7 +127,160 @@
                         </HorizontalStackLayout>
                     </Grid>
 
-                    <controls:AdjacencyMatrixView x:Name="MatrixView" Grid.Row="1" />
+                    <!--
+                        Таблица смежности:
+                        [ угол ][ заголовки столбцов (горизонтальный ScrollView) ]
+                        [ заголовки строк (вертикальный ScrollView) ][ тело (ScrollView Both) ]
+                        Заголовки не принимают ввод и синхронизируются с телом в MainPage.xaml.cs.
+                    -->
+                    <Grid Grid.Row="1"
+                          x:Name="MatrixView"
+                          x:DataType="vm:MainPageViewModel"
+                          ColumnDefinitions="72,*"
+                          RowDefinitions="44,*"
+                          RowSpacing="0"
+                          ColumnSpacing="0">
+                        <Grid.Resources>
+                            <Style x:Key="MatrixHeaderBadge" TargetType="Border">
+                                <Setter Property="BackgroundColor" Value="{StaticResource Secondary}" />
+                                <Setter Property="StrokeThickness" Value="0" />
+                                <Setter Property="StrokeShape">
+                                    <Setter.Value>
+                                        <RoundRectangle CornerRadius="6" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+
+                            <Style x:Key="MatrixHeaderLabel" TargetType="Label">
+                                <Setter Property="FontSize" Value="14" />
+                                <Setter Property="FontAttributes" Value="Bold" />
+                                <Setter Property="TextColor" Value="{StaticResource SecondaryForeground}" />
+                                <Setter Property="HorizontalTextAlignment" Value="Center" />
+                                <Setter Property="VerticalTextAlignment" Value="Center" />
+                            </Style>
+
+                            <Style x:Key="MatrixCellBorder" TargetType="Border">
+                                <Setter Property="Margin" Value="2" />
+                                <Setter Property="Stroke" Value="{StaticResource Input}" />
+                                <Setter Property="StrokeThickness" Value="1" />
+                                <Setter Property="StrokeShape">
+                                    <Setter.Value>
+                                        <RoundRectangle CornerRadius="6" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Grid.Resources>
+
+                        <!-- Corner -->
+                        <Grid BackgroundColor="{StaticResource Background}">
+                            <Label Text="Из ↓  В →"
+                                   FontSize="11"
+                                   TextColor="{StaticResource MutedForeground}"
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center" />
+                        </Grid>
+
+                        <!-- Column headers -->
+                        <ScrollView x:Name="MatrixColumnHeaders"
+                                    Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    HorizontalScrollBarVisibility="Never"
+                                    InputTransparent="True"
+                                    BackgroundColor="{StaticResource Background}">
+                            <!-- Правый отступ компенсирует ширину вертикальной полосы прокрутки тела -->
+                            <HorizontalStackLayout Spacing="0"
+                                                   Padding="0,0,24,0"
+                                                   BindableLayout.ItemsSource="{Binding MatrixRows}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="models:MatrixRowViewModel">
+                                        <Grid WidthRequest="64" HeightRequest="44" Padding="2">
+                                            <Border Style="{StaticResource MatrixHeaderBadge}">
+                                                <!-- Матрица квадратная: номер столбца = номеру вершины -->
+                                                <Label Text="{Binding Vertex}"
+                                                       Style="{StaticResource MatrixHeaderLabel}" />
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </HorizontalStackLayout>
+                        </ScrollView>
+
+                        <!-- Row headers -->
+                        <ScrollView x:Name="MatrixRowHeaders"
+                                    Grid.Row="1"
+                                    Orientation="Vertical"
+                                    VerticalScrollBarVisibility="Never"
+                                    InputTransparent="True"
+                                    BackgroundColor="{StaticResource Background}">
+                            <!-- Нижний отступ компенсирует высоту горизонтальной полосы прокрутки тела -->
+                            <VerticalStackLayout Spacing="0"
+                                                 Padding="0,0,0,24"
+                                                 BindableLayout.ItemsSource="{Binding MatrixRows}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="models:MatrixRowViewModel">
+                                        <Grid WidthRequest="72" HeightRequest="44" Padding="2">
+                                            <Border Style="{StaticResource MatrixHeaderBadge}">
+                                                <Label Text="{Binding Vertex}"
+                                                       Style="{StaticResource MatrixHeaderLabel}" />
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </ScrollView>
+
+                        <!-- Body -->
+                        <ScrollView x:Name="MatrixBody"
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Orientation="Both">
+                            <VerticalStackLayout Spacing="0"
+                                                 HorizontalOptions="Start"
+                                                 VerticalOptions="Start"
+                                                 BindableLayout.ItemsSource="{Binding MatrixRows}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="models:MatrixRowViewModel">
+                                        <HorizontalStackLayout Spacing="0"
+                                                               HeightRequest="44"
+                                                               BindableLayout.ItemsSource="{Binding Cells}">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate x:DataType="vmc:MatrixCellViewModel">
+                                                    <Grid WidthRequest="64" HeightRequest="44">
+
+                                                        <!-- Диагональ не редактируется -->
+                                                        <Border Style="{StaticResource MatrixCellBorder}"
+                                                                BackgroundColor="{StaticResource Muted}"
+                                                                IsVisible="{Binding IsDiagonal}">
+                                                            <Label Text="—"
+                                                                   TextColor="{StaticResource MutedForeground}"
+                                                                   HorizontalTextAlignment="Center"
+                                                                   VerticalTextAlignment="Center" />
+                                                        </Border>
+
+                                                        <Border Style="{StaticResource MatrixCellBorder}"
+                                                                BackgroundColor="{StaticResource Background}"
+                                                                IsVisible="{Binding CanEdit}">
+                                                            <Entry Text="{Binding Text, Mode=TwoWay}"
+                                                                   Placeholder="∞"
+                                                                   PlaceholderColor="{StaticResource MutedForeground}"
+                                                                   TextColor="{StaticResource Foreground}"
+                                                                   BackgroundColor="Transparent"
+                                                                   FontSize="14"
+                                                                   HorizontalTextAlignment="Center"
+                                                                   VerticalTextAlignment="Center"
+                                                                   SemanticProperties.Description="Ячейка матрицы смежности"
+                                                                   Completed="OnMatrixCellCommit"
+                                                                   Unfocused="OnMatrixCellCommit" />
+                                                        </Border>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </HorizontalStackLayout>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </ScrollView>
+                    </Grid>
                 </Grid>
             </Border>
 

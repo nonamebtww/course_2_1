@@ -1,9 +1,9 @@
-using System.Collections;
-using Desktop.Controls;
+using System.Windows.Input;
 using Desktop.ViewModels;
 using ReactiveUI;
 using ReactiveUI.Maui;
 using ReactiveUI.Primitives;
+using MatrixCellViewModel = Desktop.ViewModels.Controls.MatrixCellViewModel;
 
 namespace Desktop.Pages;
 
@@ -12,8 +12,17 @@ public partial class MainPage : ReactiveContentPage<MainPageViewModel> {
     InitializeComponent();
     ViewModel = view_model;
 
+    // XAML-привязки матрицы ({Binding MatrixRows}) работают через BindingContext
+    BindingContext = view_model;
+
     // Events
     BtnFitGraph.Clicked += (_, _) => GraphView.FitToView();
+
+    // Заголовки строк/столбцов повторяют прокрутку тела матрицы
+    MatrixBody.Scrolled += (_, e) => {
+      _ = MatrixColumnHeaders.ScrollToAsync(e.ScrollX, 0, false);
+      _ = MatrixRowHeaders.ScrollToAsync(0, e.ScrollY, false);
+    };
 
     // Picker -> ViewModel. null игнорируем: он приходит при пересборке списка вершин
     PickerFrom.SelectedIndexChanged += (_, _) => {
@@ -82,19 +91,6 @@ public partial class MainPage : ReactiveContentPage<MainPageViewModel> {
         }
       ).DisposeWith(dispose);
 
-      // Body: matrix
-      this.OneWayBind(
-        ViewModel,
-        vm => vm.MatrixRows,
-        v => v.MatrixView.Rows
-      ).DisposeWith(dispose);
-
-      this.OneWayBind(
-        ViewModel,
-        vm => vm.CommitCellCommand,
-        v => v.MatrixView.CellCommand
-      ).DisposeWith(dispose);
-      
       // Body: bar
       this.OneWayBind(
         ViewModel,
@@ -127,14 +123,14 @@ public partial class MainPage : ReactiveContentPage<MainPageViewModel> {
         ViewModel,
         vm => vm.FromVertex,
         v => v.PickerFrom.SelectedItem,
-        vertex => (object)(int)vertex
+        vertex => (int)vertex
       ).DisposeWith(dispose);
 
       this.OneWayBind(
         ViewModel,
         vm => vm.ToVertex,
         v => v.PickerTo.SelectedItem,
-        vertex => (object)(int)vertex
+        vertex => (int)vertex
       ).DisposeWith(dispose);
 
       this.BindCommand(
@@ -162,5 +158,19 @@ public partial class MainPage : ReactiveContentPage<MainPageViewModel> {
         v => v.LabelResult.Text
       ).DisposeWith(dispose);
     });
+  }
+
+  private void OnMatrixCellCommit(object? sender, EventArgs e) {
+    if (sender is not Entry { BindingContext: MatrixCellViewModel { IsDirty: true } cell }) {
+      return;
+    }
+
+    cell.AcceptChanges();
+
+    ICommand command = ViewModel!.CommitCellCommand;
+
+    if (command.CanExecute(cell)) {
+      command.Execute(cell);
+    }
   }
 }
